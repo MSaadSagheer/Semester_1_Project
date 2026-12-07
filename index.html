@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MS DC CIRCUIT SIMULATOR</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<div class="hdr">
+  <h1>MS DC CIRCUIT SIMULATOR <span class="badge">MNA Nodal Solver</span></h1>
+  <div class="presets">
+    <label for="preset-sel" style="margin:0">Course Circuits:</label>
+    <select id="preset-sel" aria-label="Load course circuit">
+      <option value="">-- Choose Example --</option>
+      <option value="divider">1. Voltage Divider &amp; Switch</option>
+      <option value="parallel">2. Parallel Branches (KCL)</option>
+      <option value="bridge">3. Wheatstone Bridge</option>
+      <option value="super">4. Dual-Source Superposition</option>
+      <option value="norton">5. Current Source &amp; Norton/Divider</option>
+      <option value="dependent">6. Dependent Source Amplifier (VCVS)</option>
+      <option value="diode_lc">7. Diode &amp; LC Filter (DC Steady-State)</option>
+    </select>
+  </div>
+</div>
+<div class="status-bar">
+  <div class="status-left"><span class="status-dot" id="sdot"></span><span id="status"></span></div>
+  <span class="flow-badge" id="flow-badge" title="Moving dots and chevrons show Conventional Current (+ to −)">● Conventional Current (+ → −)</span>
+</div>
+
+<div class="bar" id="bar">
+ <div class="tool-grp">
+   <button data-tool="sel" title="Select, edit, or flip switches (1)">Select</button>
+ </div>
+
+ <div class="tool-grp">
+   <span class="split-tool" id="src-group">
+     <button id="src-btn" type="button" title="Choose Independent or Dependent Voltage/Current Source (2)">Source ▾</button>
+     <button id="src-caret" class="caret-btn" type="button" aria-label="Source menu" title="Open Source Types Menu">▾</button>
+     <div class="src-menu" id="src-menu" role="menu">
+       <div class="src-cat expanded" id="cat-indep">
+         <button type="button" class="src-cat-btn" data-cat="cat-indep">
+           <span>⚡ Independent Source</span><span>▸</span>
+         </button>
+         <div class="src-sub">
+           <button type="button" class="src-opt" data-src-choice="V">
+             <span>Voltage Source (V)</span><span class="src-tag">DC V</span>
+           </button>
+           <button type="button" class="src-opt" data-src-choice="I">
+             <span>Current Source (I)</span><span class="src-tag">DC A</span>
+           </button>
+         </div>
+       </div>
+       <div class="src-cat" id="cat-dep">
+         <button type="button" class="src-cat-btn" data-cat="cat-dep">
+           <span>◈ Dependent Source</span><span>▸</span>
+         </button>
+         <div class="src-sub">
+           <button type="button" class="src-opt" data-src-choice="DV">
+             <span>Dependent Voltage (VCVS/CCVS)</span><span class="src-tag dep">◇ V</span>
+           </button>
+           <button type="button" class="src-opt" data-src-choice="DI">
+             <span>Dependent Current (VCCS/CCCS)</span><span class="src-tag dep">◇ A</span>
+           </button>
+         </div>
+       </div>
+     </div>
+   </span>
+   <button data-tool="W" title="Place Ideal Wire (4)">Wire</button>
+   <button data-tool="S" title="Place SPST Switch (5)">Switch</button>
+   <button data-tool="G" title="Toggle Ground Reference (6)">Ground</button>
+ </div>
+
+ <div class="tool-grp">
+   <span class="split-tool" id="res-group">
+     <button data-tool="R" id="res-btn" title="Place Resistor (3)">Resistor</button>
+     <select id="res-style" title="Choose Resistor Symbol Style: Box (IEC) or Zigzag (IEEE)" aria-label="Resistor symbol style">
+       <option value="box">▭ Box</option>
+       <option value="zigzag">⌇ Zigzag</option>
+     </select>
+   </span>
+   <button data-tool="C" title="Place Capacitor (C)">Capacitor</button>
+   <button data-tool="IND" title="Place Inductor (I)">Inductor</button>
+   <button data-tool="D" title="Place Diode (D)">Diode</button>
+   <button data-tool="L" title="Place Electrical Load (L)">Load</button>
+ </div>
+
+ <div class="tool-grp">
+   <button id="rot" title="Rotate selected part 90° clockwise (R)">Rotate ↻</button>
+   <button data-tool="del" class="danger" title="Delete part or ground (7)">Delete</button>
+   <button id="undo" title="Undo last change (Ctrl+Z)">Undo</button>
+   <button id="clear" class="danger">Clear</button>
+ </div>
+
+ <div class="tool-grp right-grp">
+   <button id="save" title="Download JSON (Ctrl+S)">Save</button>
+   <button id="export-png" title="Download PNG schematic">Export PNG</button>
+   <button id="screenshot-btn" title="Capture full simulator screenshot (schematic + live results)">📷 Screenshot</button>
+   <button id="print-btn" title="Print schematic and results (Ctrl+P)">Print</button>
+
+   <span class="speed-ctrl" id="speed-ctrl" title="Adjust yellow current dot flow speed while simulation is running">
+     <button type="button" id="speed-cycle-btn" title="Cycle yellow current dot speed">⚡ Speed</button>
+     <select id="flow-speed" aria-label="Yellow current dot flow speed">
+       <option value="0.25">0.25×</option>
+       <option value="0.5">0.5×</option>
+       <option value="1" selected>1×</option>
+       <option value="1.5">1.5×</option>
+       <option value="2">2×</option>
+       <option value="4">4×</option>
+     </select>
+   </span>
+
+   <button class="run" id="run">▶ Run</button>
+ </div>
+</div>
+
+<div class="board"><svg id="svg" viewBox="0 0 760 410" aria-label="Circuit grid"></svg></div>
+
+<div class="info">
+ <div class="card" id="props"></div>
+ <div class="card" id="out"><h2>Node Voltages &amp; Currents</h2><p class="mut">Press <strong>Run</strong> to solve. Click any switch while running to flip it live.</p></div>
+ <div class="card" id="pwr-card"><h2>Power Balance Table</h2><p class="mut">Run the simulation to inspect power delivered vs. dissipated (P = V·I).</p></div>
+</div>
+
+<footer class="license-footer">
+  &copy; 2026 MS DC CIRCUIT SIMULATOR &mdash; All Rights Reserved to <strong>Muhammad Saad Sagheer</strong>.
+</footer>
+</main>
+
+<script src="script.js"></script>
+</body>
+</html>
